@@ -96,7 +96,7 @@ The current code reads ChatGPT ZIP exports and includes a dog detector. Other vi
 
 **Oleksandra Ponomarenko**, founder of ARIG Lab, conceived the study, defined the research questions, chose Emily as the retrieval target, reviewed images and directs publication.
 
-**Codex** assisted with local Python implementation, technical analysis, tests, visualization and documentation.
+**Codex (GPT-6.3 Astra)** assisted with local Python implementation, technical analysis, tests, visualization and documentation.
 
 ## Licensing
 

@@ -80,6 +80,15 @@ def nearby(nodes, children, key):
             yield text(content)
 
 
+def asset_lookup(names):
+    """Remove only the final extension, preserving ambiguous root stems."""
+    files = defaultdict(list)
+    for name in names:
+        if name.startswith("file") and "/" not in name:
+            files[Path(name).stem].append(name)
+    return files
+
+
 def scan(path, cue=DEFAULT, classify=None, review=False):
     with path.open("rb") as f:
         checksum = hashlib.file_digest(f, "sha256").hexdigest()
@@ -89,10 +98,7 @@ def scan(path, cue=DEFAULT, classify=None, review=False):
         names = z.namelist()
         if len(set(names)) != len(names):
             raise ValueError("Duplicate ZIP names")
-        files = defaultdict(list)
-        for filename in names:
-            if filename.startswith("file"):
-                files[filename.split(".")[0]].append(filename)
+        files = asset_lookup(names)
         counts.update(compressed=path.stat().st_size,
                       uncompressed=sum(i.file_size for i in z.infolist()))
         for chat in conversations(z):

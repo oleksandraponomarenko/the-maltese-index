@@ -23,6 +23,47 @@ summary.json holds local checksums, inventory, role, image and monthly counts. O
 
 Never publish exports, private.html, votes, summary files, raw identifiers or logs. The ignore file is a convenience. Inspect staged files manually before sharing.
 
-## Scope of this release
+## Second-pass image search
 
-The public CLI reproduces the first-pass inventory and retrieval logic. The [second-pass procedure](methodology.md#second-pass-procedure) documents a separate local investigation. The private galleries, votes, library records and case-specific processing scripts are excluded. Published group totals allow arithmetic checks but do not allow independent re-identification of Emily.
+Use Python 3.11+ with Pillow (tested with 13.0.0). Install Pillow in your chosen environment with `python3 -m pip install Pillow`. The tests for this pass skip when Pillow is unavailable. Run from the repository root. Use only trusted ZIPs and a new, private output directory for every run.
+
+```sh
+python3 scripts/second_pass.py ../latest.zip --previous ../earlier.zip --review --out ../second-review
+```
+
+The earlier snapshot is optional. Both archives are checked for duplicate paths, CRC errors and manifest member sizes when a manifest exists. Supply previously recorded hashes via `--sha256` and `--previous-sha256` to check identity too. Without those flags, hashes are recorded but no comparison is claimed.
+
+The command rebuilds the latest linked image set using user pointers without looking for words in messages. It follows the [second-pass procedure](methodology.md#second-pass-procedure). Add `--vision` on macOS to score each distinct readable image. Without this flag, images are unscored. Pillow inspects the first frame. A file Pillow cannot decode is included in the combined unreadable or non-image count.
+
+Keep `second-pass.json` private. It includes checks, counts, per-image hashes, detection results, repeat flags and library upload months. Unknown dates remain unknown. Missing count keys represent zero. Link hints count unresolved submissions with at least one matching readable path by stem, filename, size and dimensions, or library upload time in the same thread. Signals can overlap. They never establish a link. The report excludes raw conversation text.
+
+With `--review`, open the new private.html and save votes before closing. Keep first and second vote files separate. To reconcile, rerun with the same archives and detector settings, adding the saved votes and using a new output path.
+
+```sh
+python3 scripts/second_pass.py ../latest.zip --previous ../earlier.zip --first-votes ../first.json --second-votes ../second.json --out ../reconciled
+```
+
+Each optional votes file maps SHA-256 hashes to Target, Other or Unsure. Unknown keys and incompatible cross-pass ratings stop the run. Shared labels count once in the combined totals. The target detection breakdown covers only the second review. Historical private votes and galleries are excluded.
+
+### Synthetic check
+
+After running the README example, make a separate copy with one unlinked duplicate and one new image. The earlier files stay unchanged.
+
+```sh
+python3 - <<'PY'
+from io import BytesIO
+from shutil import copyfile
+from zipfile import ZipFile
+from PIL import Image
+
+copyfile("../maltese-demo/after.zip", "../maltese-demo/extra.zip")
+with ZipFile("../maltese-demo/extra.zip", "a") as z:
+    z.writestr("copy.png", z.read("file_a.dat"))
+    image = BytesIO()
+    Image.new("RGB", (64, 64), "blue").save(image, "PNG")
+    z.writestr("unlinked.blue.png", image.getvalue())
+PY
+python3 scripts/second_pass.py ../maltese-demo/extra.zip --previous ../maltese-demo/before.zip --review --out ../maltese-demo/second
+```
+
+Expect two distinct second-pass images, one repeat and one additional file. The missing pointer stays unresolved.

@@ -44,3 +44,22 @@ class IndexTest(unittest.TestCase):
             pass
         with self.assertRaises(ValueError):
             scan(path)
+
+    def test_dotted_stem_does_not_shadow_shorter_id(self):
+        with zipfile.ZipFile(self.p) as z:
+            raw = z.read("conversations-000.json").decode()
+        for i, (ref, names, expected) in enumerate([
+            ("file_a.v2", ["file_a.v2.dat"], 1),
+            ("file_a", ["file_a.v2.dat"], 0),
+            ("file_a", ["file_a.dat", "file_a.v2.dat"], 1),
+            ("file_a.v2", ["file_a.v2.png", "file_a.v2.jpg"], 0),
+            ("file_a", ["file_a"], 1),
+            ("file_a", ["file_a.jpg", "file_a.png"], 0),
+        ]):
+            with self.subTest(ref=ref, names=names):
+                path = self.p.with_name(f"dots-{i}.zip")
+                with zipfile.ZipFile(path, "w") as z:
+                    z.writestr("conversations.json", raw.replace("file_a", ref))
+                    for name in names:
+                        z.writestr(name, b"synthetic")
+                self.assertEqual(scan(path)[0]["images"]["resolved"], expected)

@@ -1,0 +1,27 @@
+.DS_Store
+__pycache__/
+*.pyc
+*.zip
+*.json
+*.jsonl
+*.csv
+*.dat
+*.sqlite*
+*.jpg
+*.jpeg
+*.heic
+*.webp
+*.png
+!assets/emily-in-frame.png
+*.html
+!dashboard/index.html
+private/
+output/
+.env*
+
+# Individually approved review thumbnails
+!assets/review/standing.jpg
+!assets/review/from-behind.jpg
+!assets/review/asleep.jpg
+!assets/review/on-grass.jpg
+!assets/review/toy-horse.jpg

@@ -1,0 +1,46 @@
+"""Synthetic, offline tests. No personal archives required."""
+import tempfile
+import unittest
+import zipfile
+from pathlib import Path
+from examples.synthetic import make
+from scripts.index import scan, compare, summary
+
+
+class IndexTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.p = Path(self.tmp.name) / "example.zip"
+        make(self.p)
+
+    def test_fork_and_gap(self):
+        result = scan(self.p)[0]
+        self.assertEqual(result["inventory"]["records"], 3)
+        self.assertEqual(result["images"]["unresolved"], 1)
+        self.assertNotIn("dogs", result["images"])
+
+    def test_exact_bytes(self):
+        calls = []
+        result = scan(self.p, classify=lambda data: calls.append(1) or .5)[0]["images"]
+        self.assertEqual((len(calls), result["unique"], result["repeats"]), (1, 1, 1))
+        self.assertEqual((result["candidates"], result["candidate_submissions"]), (1, 2))
+
+    def test_change(self):
+        old = self.p.with_name("old.zip")
+        make(old, False)
+        a, b = scan(old), scan(self.p)
+        self.assertEqual(compare(a, b)["continued"], 1)
+        self.assertEqual(compare(a, b)["new_records"], 2)
+        self.assertEqual(compare(b, b)["new_records"], 0)
+
+    def test_failure_is_not_a_dog(self):
+        s = summary([("month", "x", True)], {"x": -1}, True)
+        self.assertEqual((s["failed"], s["candidates"]), (1, 0))
+
+    def test_unrecognized_zip(self):
+        path = self.p.with_name("empty.zip")
+        with zipfile.ZipFile(path, "w"):
+            pass
+        with self.assertRaises(ValueError):
+            scan(path)

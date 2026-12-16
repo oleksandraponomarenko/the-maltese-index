@@ -1,0 +1,20 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>Private review</title><style>body{font:18px system-ui;text-align:center;background:#fff5e6;color:#422e47}button{font:inherit;padding:10px}img{display:block;margin:20px auto}</style>
+<h1>Private review</h1><p>This file contains thumbnails. Save votes before closing.</p>
+<button id="open">Show images</button><div hidden id="panel"><p id="progress"></p><img alt="Review image"><button>Target</button><button>Other</button><button>Unsure</button><button>Back</button><button>Save votes</button></div>
+<script>
+const cards=CARDS,votes={};let i=0;
+const panel=document.querySelector('#panel');
+function show(){
+ const card=cards[i];
+ document.querySelector('img').src='data:image/jpeg;base64,'+card[3];
+ document.querySelector('#progress').textContent=(i+1)+' / '+cards.length+' · '+(votes[card[0]]||'Unrated');
+}
+document.querySelector('#open').onclick=()=>{if(cards.length){panel.hidden=false;show()}else alert('No images')};
+panel.querySelectorAll('button').forEach((b,j)=>b.onclick=()=>{
+ if(j===4){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(votes)]));a.download='private-votes.json';a.click();return}
+ if(j===3)i=Math.max(0,i-1);
+ else{votes[cards[i][0]]=b.textContent;i=Math.min(cards.length-1,i+1)}
+ show()
+});
+</script></html>
